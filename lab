@@ -1,0 +1,331 @@
+# ceaser cipher
+def caesar_cipher(text, shift, mode='encrypt'):
+    result = ''
+    if mode == 'decrypt':
+        shift = -shift
+
+    for char in text:
+        if char.isalpha():
+            start = ord('A') if char.isupper() else ord('a')
+            shifted = (ord(char) - start + shift) % 26
+            result += chr(start + shifted)
+        else:
+            result += char
+    return result
+
+# User Input
+text = input("Enter text: ")
+shift = int(input("Enter shift value: "))
+mode = input("Encrypt or Decrypt (e/d): ").lower()
+
+if mode == 'e':
+    encrypted = caesar_cipher(text, shift, 'encrypt')
+    print(f"Encrypted: {encrypted}")
+else:
+    decrypted = caesar_cipher(text, shift, 'decrypt')
+    print(f"Decrypted: {decrypted}")
+
+------------------------------------------------------------------------------------------------------------------------------
+# mono alphabetic cipher
+import string
+import random
+
+def generate_key():
+    alphabet = list(string.ascii_lowercase)
+    shuffled = alphabet.copy()
+    random.shuffle(shuffled)
+    return dict(zip(alphabet, shuffled))
+
+def monoalphabetic_encrypt(text, key):
+    result = ''
+    for char in text:
+        if char.lower() in key:
+            if char.isupper():
+                result += key[char.lower()].upper()
+            else:
+                result += key[char]
+        else:
+            result += char
+    return result
+
+def monoalphabetic_decrypt(text, key):
+    reverse_key = {v: k for k, v in key.items()}
+    return monoalphabetic_encrypt(text, reverse_key)
+
+# User Input
+text = input("Enter text: ")
+mode = input("Encrypt or Decrypt (e/d): ").lower()
+key = generate_key()  # Or use a predefined key
+print(f"Key: {key}")
+
+if mode == 'e':
+    encrypted = monoalphabetic_encrypt(text, key)
+    print(f"Encrypted: {encrypted}")
+else:
+    decrypted = monoalphabetic_decrypt(text, key)
+    print(f"Decrypted: {decrypted}")
+----------------------------------------------------------------------------
+# PLOY APHABETIC CIPHER
+def vigenere_cipher(text, key, mode='encrypt'):
+    result = ''
+    key = key.upper()
+    key_length = len(key)
+    key_index = 0
+
+    for char in text:
+        if char.isalpha():
+            start = ord('A') if char.isupper() else ord('a')
+            shift = ord(key[key_index % key_length]) - ord('A')
+
+            if mode == 'decrypt':
+                shift = -shift
+
+            shifted = (ord(char) - start + shift) % 26
+            result += chr(start + shifted)
+            key_index += 1
+        else:
+            result += char
+    return result
+
+# User Input
+text = input("Enter text: ")
+key = input("Enter key: ")
+mode = input("Encrypt or Decrypt (e/d): ").lower()
+
+if mode == 'e':
+    encrypted = vigenere_cipher(text, key, 'encrypt')
+    print(f"Encrypted: {encrypted}")
+else:
+    decrypted = vigenere_cipher(text, key, 'decrypt')
+    print(f"Decrypted: {decrypted}")
+
+------------------------------------------------------------------------------------------------------------------
+#columnar cipher
+import math
+
+def columnar_encrypt(plaintext, key):
+    # Remove spaces and convert to uppercase
+    plaintext = plaintext.replace(" ", "").upper()
+    key = key.upper()
+    
+    # Calculate number of columns and rows
+    num_cols = len(key)
+    num_rows = math.ceil(len(plaintext) / num_cols)
+    
+    # Pad plaintext with 'X' if needed
+    plaintext += 'X' * (num_rows * num_cols - len(plaintext))
+    
+    # Create matrix
+    matrix = [plaintext[i:i+num_cols] for i in range(0, len(plaintext), num_cols)]
+    
+    # Get column order based on alphabetical sorting of key
+    key_order = sorted(list(enumerate(key)), key=lambda x: x[1])
+    
+    # Read columns in key order
+    ciphertext = ''
+    for index, char in key_order:
+        for row in matrix:
+            ciphertext += row[index]
+    
+    return ciphertext
+
+def columnar_decrypt(ciphertext, key):
+    key = key.upper()
+    num_cols = len(key)
+    num_rows = len(ciphertext) // num_cols
+    
+    # Get column order
+    key_order = sorted(list(enumerate(key)), key=lambda x: x[1])
+    
+    # Reconstruct matrix column by column
+    matrix = [[''] * num_cols for _ in range(num_rows)]
+    index = 0
+    
+    for col_index, char in key_order:
+        for row in range(num_rows):
+            matrix[row][col_index] = ciphertext[index]
+            index += 1
+    
+    # Read matrix row by row
+    plaintext = ''
+    for row in matrix:
+        plaintext += ''.join(row)
+    
+    return plaintext.rstrip('X')
+
+# User input
+plaintext = input("Enter plaintext: ")
+key = input("Enter key: ")
+
+encrypted = columnar_encrypt(plaintext, key)
+print("Encrypted:", encrypted)
+
+decrypted = columnar_decrypt(encrypted, key)
+print("Decrypted:", decrypted)
+
+------------------------------------------------------------------------------------------------------------------
+# AES
+!pip install pycryptodome
+
+from Crypto.Cipher import AES
+from Crypto.Util.Padding import pad, unpad
+from Crypto.Random import get_random_bytes
+import base64
+
+def aes_encrypt(plaintext, key):
+    cipher = AES.new(key, AES.MODE_CBC)
+    ct_bytes = cipher.encrypt(pad(plaintext.encode(), AES.block_size))
+    iv = base64.b64encode(cipher.iv).decode('utf-8')
+    ct = base64.b64encode(ct_bytes).decode('utf-8')
+    return iv, ct
+
+def aes_decrypt(iv, ciphertext, key):
+    iv = base64.b64decode(iv)
+    ct = base64.b64decode(ciphertext)
+    cipher = AES.new(key, AES.MODE_CBC, iv)
+    pt = unpad(cipher.decrypt(ct), AES.block_size)
+    return pt.decode('utf-8')
+
+# Generate a random 16-byte key for AES-128 (or 32 bytes for AES-256)
+key = get_random_bytes(16)
+print("Key (hex):", key.hex())
+
+# Encryption
+plaintext = input("Enter text to encrypt (AES): ")
+iv, ciphertext = aes_encrypt(plaintext, key)
+print("\nIV:", iv)
+print("Ciphertext:", ciphertext)
+
+# Decryption
+decrypted = aes_decrypt(iv, ciphertext, key)
+print("Decrypted:", decrypted)
+----------------------------------------------------------------------------------------------
+#DES
+!pip install pycryptodome
+
+from Crypto.Cipher import DES
+from Crypto.Util.Padding import pad, unpad
+from Crypto.Random import get_random_bytes
+import base64
+
+def des_encrypt(plaintext, key):
+    cipher = DES.new(key, DES.MODE_CBC)
+    ct_bytes = cipher.encrypt(pad(plaintext.encode(), DES.block_size))
+    iv = base64.b64encode(cipher.iv).decode('utf-8')
+    ct = base64.b64encode(ct_bytes).decode('utf-8')
+    return iv, ct
+
+def des_decrypt(iv, ciphertext, key):
+    iv = base64.b64decode(iv)
+    ct = base64.b64decode(ciphertext)
+    cipher = DES.new(key, DES.MODE_CBC, iv)
+    pt = unpad(cipher.decrypt(ct), DES.block_size)
+    return pt.decode('utf-8')
+
+# Generate a random 8-byte key for DES
+key = get_random_bytes(8)
+print("Key (hex):", key.hex())
+
+# Encryption
+plaintext = input("Enter text to encrypt (DES): ")
+iv, ciphertext = des_encrypt(plaintext, key)
+print("\nIV:", iv)
+print("Ciphertext:", ciphertext)
+
+# Decryption
+decrypted = des_decrypt(iv, ciphertext, key)
+print("Decrypted:", decrypted)
+---------------------------------------------------------------------------------------
+# rsa
+!pip install pycryptodome
+
+from Crypto.PublicKey import RSA
+from Crypto.Cipher import PKCS1_OAEP
+import base64
+
+# Generate RSA key pair (2048-bit)
+print("Generating RSA key pair...")
+key = RSA.generate(2048)
+private_key = key.export_key()
+public_key = key.publickey().export_key()
+
+print("\n=== PUBLIC KEY ===")
+print(public_key.decode())
+print("\n=== PRIVATE KEY ===")
+print(private_key.decode())
+
+# Encryption function
+def rsa_encrypt(message, public_key):
+    rsa_public_key = RSA.import_key(public_key)
+    cipher = PKCS1_OAEP.new(rsa_public_key)
+    encrypted_message = cipher.encrypt(message.encode())
+    return base64.b64encode(encrypted_message).decode()
+
+# Decryption function
+def rsa_decrypt(encrypted_message, private_key):
+    rsa_private_key = RSA.import_key(private_key)
+    cipher = PKCS1_OAEP.new(rsa_private_key)
+    encrypted_bytes = base64.b64decode(encrypted_message)
+    decrypted_message = cipher.decrypt(encrypted_bytes)
+    return decrypted_message.decode()
+
+# User input
+message = input("\nEnter message to encrypt (RSA): ")
+
+# Encrypt the message
+ciphertext = rsa_encrypt(message, public_key)
+print("\n=== ENCRYPTED (Base64) ===")
+print(ciphertext)
+
+# Decrypt the message
+plaintext = rsa_decrypt(ciphertext, private_key)
+print("\n=== DECRYPTED ===")
+print(plaintext)
+
+-----------------------------------------------------------------------------------------------
+# diffie hellman 
+import random
+
+# Public parameters
+p = 23
+g = 5
+
+# Alice
+a = random.randint(1, p - 2)
+A = pow(g, a, p)
+
+# Bob
+b = random.randint(1, p - 2)
+B = pow(g, b, p)
+
+# Exchange A and B
+shared_secret_alice = pow(B, a, p)
+shared_secret_bob = pow(A, b, p)
+
+print("Public prime (p):", p)
+print("Public generator (g):", g)
+print("Alice's secret (a):", a)
+print("Bob's secret (b):", b)
+print("Alice computes shared secret:", shared_secret_alice)
+print("Bob computes shared secret:  ", shared_secret_bob)
+
+---------------------------------------------------------------------------------------------------------------------------------
+# hasing
+import hashlib
+
+def compute_hash(text, algorithm):
+    if algorithm == 'MD5':
+        hash_obj = hashlib.md5()
+    elif algorithm == 'SHA256':
+        hash_obj = hashlib.sha256()
+    else:
+        return "Invalid algorithm"
+
+    hash_obj.update(text.encode())
+    return hash_obj.hexdigest()
+
+# User Input
+text = input("Enter text to hash: ")
+print("\nHash Values:")
+print(f"MD5: {compute_hash(text, 'MD5')}")
+print(f"SHA-256: {compute_hash(text, 'SHA256')}")
